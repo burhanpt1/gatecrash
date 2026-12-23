@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8">
+<meta name="version" content="TESTERS (three nights), 23 Dec 2026, build 3">
 <title>Gatecrash</title>
 <meta name="description" content="Nine chairs, twelve guests, three gatecrashers. A trivia puzzle against the clock.">
 <meta property="og:title" content="Gatecrash">
@@ -34,14 +35,14 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manip
 header .row:first-child{justify-content:space-between}
 #clock{font-size:42px;font-weight:700;font-variant-numeric:tabular-nums}#tries{margin-left:auto}
 #nav{display:flex;gap:12px;margin:14px 4px}#nav button{flex:1;min-height:44px;border:0;background:#3a1020;padding:0 4px;--e:#1d0f1c;box-shadow:0 -4px 0 var(--e),0 4px 0 var(--e),-4px 0 0 var(--e),4px 0 0 var(--e)}#nav [aria-current=true]{background:var(--teal);color:#fff;font-weight:700}
-.keys{font-size:19px;gap:4px 16px}.keys i{display:inline-block;width:12px;height:12px;margin-right:7px;border:2px solid var(--dark)}
+.keys{font-size:19px;gap:4px 16px}.keys i{display:inline-grid;place-items:center;width:24px;height:24px;margin-right:7px;border:2px solid var(--dark);color:var(--dark);font-style:normal;line-height:1}
 #gate{background:var(--linen);color:var(--dark);padding:24px 18px;margin:22px 4px;text-align:center;--e:#8a5230}#gate p{max-width:54ch;margin-inline:auto}#gate .main{margin-top:12px}
 </style>
 <header>
 <div class="row"><h1>Gatecrash</h1><span id="clock" role="timer" aria-label="Time"></span></div>
 <nav id="nav" aria-label="Puzzles"></nav>
 <p>Twelve guests have turned up for nine chairs. Seat one who fits each clue. The three you leave out are gatecrashers, and they share a secret link.</p>
-<p class="row keys"><span><i style="background:#36b37e"></i>Right chair</span><span><i style="background:#f0a020"></i>Fits, but wrong for the plan</span><span><i style="background:#e0443e"></i>Doesn’t fit</span></p>
+<p class="row keys"><span><i style="background:#36b37e">✓</i>Right chair</span><span><i style="background:#5ab0ff">~</i>True, but not their chair</span><span><i style="background:#d3202f;color:#fff">×</i>Not true of them</span></p>
 </header>
 <section id="gate" class="px"><h2>Black tie, dinner at eight</h2><p>It’s your first night on the staff at Crumbleigh Hall, and the seating plan has gone missing.</p><p>The clock starts when you see the guests and stops when you name the gatecrashers’ link. Every failed check or wrong guess adds 30 seconds.</p><p>The portraits are only decoration, not clues.</p><button class="main" id="start">Open the doors</button></section>
 <style>
@@ -49,6 +50,8 @@ header .row:first-child{justify-content:space-between}
 .seat{border:0;background:none;padding:4px 2px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
 .plate{position:relative;width:84px;height:84px;background:var(--plate) center/100% 100%;image-rendering:pixelated}
 .seat.ok .plate{background-image:var(--ok)}.seat.mid .plate{background-image:var(--mid)}.seat.bad .plate{background-image:var(--bad)}
+.seat.ok .plate::after,.seat.mid .plate::after,.seat.bad .plate::after{position:absolute;top:-6px;right:-6px;width:28px;height:28px;display:grid;place-items:center;font-size:22px;line-height:1;color:var(--dark);border:3px solid var(--dark)}
+.seat.ok .plate::after{content:"\2713";background:#36b37e}.seat.mid .plate::after{content:"~";background:#5ab0ff}.seat.bad .plate::after{content:"\00d7";background:#d3202f;color:#fff}
 .seat.sel .plate{outline:4px solid var(--teal);outline-offset:2px}
 .clue{font-size:20px;line-height:1;max-width:180px}
 .face{display:block;width:48px;height:48px;pointer-events:none}.plate .face{position:absolute;left:18px;top:10px}
@@ -96,7 +99,7 @@ function face(n){ // portrait is seeded by the name, so it's stable and never a 
   faces[n]=c.toDataURL()}
  return `<img class="face" src="${faces[n]}" alt="" draggable="false">`}
 {const root=document.documentElement.style; // plates and wallpaper
- for(const[k,rim]of Object.entries({plate:'#4f86b8',ok:'#36b37e',mid:'#f0a020',bad:'#e0443e'})){const[c,R]=cv(28,28);
+ for(const[k,rim]of Object.entries({plate:'#c9a86a',ok:'#36b37e',mid:'#5ab0ff',bad:'#d3202f'})){const[c,R]=cv(28,28);
   for(let y=0;y<28;y++)for(let x=0;x<28;x++){const d=Math.hypot(x-13.5,y-13.5);if(d<14)R(d>12.6?'#b9a99c':d>(k=='plate'?11.4:9.8)?(k=='plate'&&(x+y)%3?'#fff':rim):d>8.8&&d<9.8?'#e4dbe0':'#fff',x,y)}
   root.setProperty('--'+k,`url(${c.toDataURL()})`)}
  const[c,R]=cv(24,24),W='#6d2033';for(const[ox,oy]of[[0,0],[12,12]]){R(W,ox+5,oy+1,2,10);R(W,ox+3,oy+4,6,3);R(W,ox+1,oy+5,10,1);R('#7d2a3d',ox+5,oy+5,2,1)}
@@ -155,8 +158,8 @@ function draw(){
  tick();$('gate').hidden=!wait;$('table').hidden=$('butler').hidden=wait;document.body.dataset.view=wait?'gate':S.phase;
  $('nav').innerHTML=PUZZLES.map((p,i)=>`<button id="p${i+1}" aria-current="${i===cur}">Night ${i+1}${(i===cur?S:read(key(p)))?.phase=='end'?' ✓':''}</button>`).join('');
  $('tries').textContent=live?`${MAX-S.log.length} ${MAX-S.log.length==1?'check':'checks'} left`:'';
- $('table').innerHTML=P.seats.map((c,i)=>{const g=S.at[i],m={ok:', right',mid:', fits but wrong for the plan',bad:', doesn’t fit'}[S.mark[i]]||'';
-  return `<button class="seat ${S.mark[i]} ${pick&&pick.s===i?'sel':''}" data-s="${i}" aria-label="${c}: ${g||'empty'}${m}"><span class="plate">${g?face(g):''}${g?`<span class="card" ${live&&!S.lock[i]?`draggable="true" data-g="${g}"`:''}>${g}</span>`:''}</span><span class="clue">${c}</span></button>`}).join('');
+ $('table').innerHTML=P.seats.map((c,i)=>{const g=S.at[i],k=live||S.mark[i]=='ok'?S.mark[i]:'',m={ok:', right',mid:', true but not their chair',bad:', not true of them'}[k]||'';
+  return `<button class="seat ${k} ${pick&&pick.s===i?'sel':''}" data-s="${i}" aria-label="${c}: ${g||'empty'}${m}"><span class="plate">${g?face(g):''}${g?`<span class="card" ${live&&!S.lock[i]?`draggable="true" data-g="${g}"`:''}>${g}</span>`:''}</span><span class="clue">${c}</span></button>`}).join('');
  $('guests').hidden=$('acts').hidden=!live||wait;
  $('guests').innerHTML=left.map(n=>`<button class="card ${pick&&pick.g===n?'sel':''}" draggable="true" data-g="${n}" aria-pressed="${!!(pick&&pick.g===n)}">${face(n)}${n}</button>`).join('');
  $('check').disabled=S.at.includes(null);
@@ -169,7 +172,7 @@ function draw(){
 }
 const rank=()=>S.won&&S.link?(S.total==null?'Footman':S.total<180?'Butler':S.total<360?'First footman':'Footman'):S.won||S.link?'Hall boy':'Dismissed without a reference';
 const LINK=location.protocol==='file:'?'':location.origin+location.pathname;
-const result=()=>[`Gatecrash, night ${cur+1}: ${S.won?S.log.length:'X'}/${MAX}${S.total!=null?` in ${fmt(S.total)}`:''}${S.replay?' (replay)':''}`,...S.log.map(r=>r.map(m=>({ok:'🟩',mid:'🟨',bad:'🟥'}[m])).join('')),`Gatecrashers ${S.link?'✅':'❌'}`,`Rank: ${rank()}`].join('\n');
+const result=()=>[`Gatecrash, night ${cur+1}: ${S.won?S.log.length:'X'}/${MAX}${S.total!=null?` in ${fmt(S.total)}`:''}${S.replay?' (replay)':''}`,...S.log.map(r=>r.map(m=>({ok:'🟩',mid:'🟦',bad:'🟥'}[m])).join('')),`Gatecrashers ${S.link?'✅':'❌'}`,`Rank: ${rank()}`].join('\n');
 function put(g,s){// move guest g to seat s; whoever was there swaps back
  if(S.lock[s])return;const from=S.at.indexOf(g),old=S.at[s];
  if(from>=0){if(S.lock[from])return;S.at[from]=old===g?null:old;S.mark[from]=''}
@@ -194,7 +197,7 @@ $('check').onclick=()=>{
  if(n==9){S.won=true;S.phase='link';say('Impeccable. Everyone is in the right chair. Now, about those gatecrashers.')}
  else if(S.log.length>=MAX){S.phase='link';P.seats.forEach((_,i)=>S.at[i]=names.find(g=>G[g].ans===i));say('I shall do it myself. That is the correct plan. You can still catch the gatecrashers.')}
  else if(!S.mark.includes('bad'))say(`They all fit their clues, but this isn’t the plan. Do your three gatecrashers have anything in common?`);
- else say(`${n} of 9 in the right chair. Her Ladyship is on the stairs.`);
+ else{const m=S.mark.indexOf('mid');say(`${n} of 9 in the right chair.`+(m<0?'':` Blue: that clue is true of ${S.at[m]}, but it isn’t their chair. Another clue may not be true of them at all.`))}
  save();draw();if(S.phase=='link')$('door').scrollIntoView({block:'nearest'})};
 $('form').onsubmit=e=>{e.preventDefault();const v=$('link').value.trim();if(!v)return;
  if(P.accept.test(v)){S.link=true;finish();$('dmsg').textContent=''}
