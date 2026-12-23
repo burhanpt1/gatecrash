@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8">
-<meta name="version" content="TESTERS (three nights), 23 Dec 2026, build 3">
+<meta name="version" content="DAILY (14 nights, needs puzzles.txt), 24 Dec 2026, build 4">
 <title>Gatecrash</title>
 <meta name="description" content="Nine chairs, twelve guests, three gatecrashers. A trivia puzzle against the clock.">
 <meta property="og:title" content="Gatecrash">
@@ -34,17 +34,17 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manip
 <style>
 header .row:first-child{justify-content:space-between}
 #clock{font-size:42px;font-weight:700;font-variant-numeric:tabular-nums}#tries{margin-left:auto}
-#nav{display:flex;gap:12px;margin:14px 4px}#nav button{flex:1;min-height:44px;border:0;background:#3a1020;padding:0 4px;--e:#1d0f1c;box-shadow:0 -4px 0 var(--e),0 4px 0 var(--e),-4px 0 0 var(--e),4px 0 0 var(--e)}#nav [aria-current=true]{background:var(--teal);color:#fff;font-weight:700}
+#nav{display:flex;gap:12px;margin:14px 4px}#nav button{flex:0 0 56px;font-size:26px;min-height:44px;border:0;background:#3a1020;padding:0 4px;--e:#1d0f1c;box-shadow:0 -4px 0 var(--e),0 4px 0 var(--e),-4px 0 0 var(--e),4px 0 0 var(--e)}#nav button:disabled{opacity:.35;cursor:default}#nav #now{flex:1;font-size:inherit}#nav [aria-current=true]{background:var(--teal);color:#fff;font-weight:700}
 .keys{font-size:19px;gap:4px 16px}.keys i{display:inline-grid;place-items:center;width:24px;height:24px;margin-right:7px;border:2px solid var(--dark);color:var(--dark);font-style:normal;line-height:1}
 #gate{background:var(--linen);color:var(--dark);padding:24px 18px;margin:22px 4px;text-align:center;--e:#8a5230}#gate p{max-width:54ch;margin-inline:auto}#gate .main{margin-top:12px}
 </style>
 <header>
 <div class="row"><h1>Gatecrash</h1><span id="clock" role="timer" aria-label="Time"></span></div>
 <nav id="nav" aria-label="Puzzles"></nav>
-<p>Twelve guests have turned up for nine chairs. Seat one who fits each clue. The three you leave out are gatecrashers, and they share a secret link.</p>
+<p id="intro">Twelve guests have turned up for nine chairs. Seat one who fits each clue. The three you leave out are gatecrashers, and they share a secret link.</p>
 <p class="row keys"><span><i style="background:#36b37e">✓</i>Right chair</span><span><i style="background:#5ab0ff">~</i>True, but not their chair</span><span><i style="background:#d3202f;color:#fff">×</i>Not true of them</span></p>
 </header>
-<section id="gate" class="px"><h2>Black tie, dinner at eight</h2><p>It’s your first night on the staff at Crumbleigh Hall, and the seating plan has gone missing.</p><p>The clock starts when you see the guests and stops when you name the gatecrashers’ link. Every failed check or wrong guess adds 30 seconds.</p><p>The portraits are only decoration, not clues.</p><button class="main" id="start">Open the doors</button></section>
+<section id="gate" class="px"><h2>Black tie, dinner at eight</h2><p>You’re on the staff at Crumbleigh Hall, and tonight’s seating plan has gone missing.</p><p>The clock starts when you see the guests and stops when you name the gatecrashers’ link. Every failed check or wrong guess adds 30 seconds.</p><p>The portraits are only decoration, not clues.</p><button class="main" id="start">Open the doors</button></section>
 <style>
 #table{background:var(--linen);color:var(--dark);padding:16px 4px;margin:18px 4px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 2px;box-shadow:0 -4px 0 #d8c6b0,-4px 0 0 #d8c6b0,4px 0 0 #d8c6b0,0 4px 0 #d8c6b0,0 16px 0 #6b3a22,0 20px 0 var(--dark)}
 .seat{border:0;background:none;padding:4px 2px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
@@ -78,7 +78,7 @@ header .row:first-child{justify-content:space-between}
 </style>
 <section id="door" class="px" hidden><h2>Who let these three in?</h2><div id="crash"></div>
 <form id="form"><label for="link">What do they have in common?</label><div class="row" style="margin-top:8px"><input id="link" autocomplete="off" maxlength="80"><button class="main">Show them the door</button></div></form><p id="dmsg" role="status" aria-live="polite"></p></section>
-<section id="end" class="px" hidden><h2 id="etitle"></h2><p id="elink"></p><div id="grid"></div><div class="row"><button class="main" id="share">Copy result</button><button class="quiet" id="again">Play again</button></div><ul id="why"></ul></section>
+<section id="end" class="px" hidden><h2 id="etitle"></h2><p id="elink"></p><div id="grid"></div><p id="later"></p><div class="row"><button class="main" id="share">Copy result</button><button class="quiet" id="again">Play again</button></div><ul id="why"></ul></section>
 </main>
 <script>{
 // ---------- pixel art: everything is drawn with 1px rectangles on small canvases, then scaled up
@@ -130,19 +130,16 @@ let seenW=0;const hallSize=new ResizeObserver(([e])=>{const w=e.contentRect.widt
 if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setInterval(()=>{if(!document.hidden){flick^=1;scene()}},450);
 
 // One puzzle = this object. fits: every seat a guest could truthfully take. ans: seat index, or absent for a gatecrasher.
-const PUZZLES=[
-{id:'test-2',seats:['A national capital','A scientist in school textbooks','A type of boot','A world-famous Roger','A British prime minister','A city in Australia','Comes in bun form','A member of the band Queen','A city in Scotland'],
-guests:{Wellington:{fits:[0,2,4],ans:2,why:'The wellington boot'},Dalton:{fits:[1]},Taylor:{fits:[3,7],ans:3,why:'Roger Taylor, who also drums for Queen'},Darwin:{fits:[1,5],ans:5,why:'Capital of the Northern Territory'},Churchill:{fits:[4],ans:4,why:'Winston Churchill'},Craig:{fits:[]},Victoria:{fits:[0],ans:0,why:'Capital of Seychelles'},Mercury:{fits:[7],ans:7,why:'Freddie Mercury'},Perth:{fits:[5,8],ans:8,why:'On the River Tay'},Moore:{fits:[3]},Chelsea:{fits:[2,6],ans:6,why:'The Chelsea bun'},Newton:{fits:[1],ans:1,why:'Isaac Newton'}},
-link:'All three played James Bond: Roger Moore, Timothy Dalton and Daniel Craig.',accept:/bond|007/i,near:/actor|film|movie|cinema/i,hint:'They all had the same job, one after another.'},
-{id:'test-1',seats:['A US state capital','A real bird','A world-famous Michael','On Ray Charles’s mind','Played the Joker','A US president','A country','A Friends main character’s surname','A car brand on sale in 1960'],
-guests:{Lincoln:{fits:[0,5,8],ans:5,why:'Abraham Lincoln'},Peacock:{fits:[1]},Jordan:{fits:[2,6],ans:6,why:'Next to Saudi Arabia'},Bing:{fits:[7],ans:7,why:'Chandler Bing'},Phoenix:{fits:[0,4],ans:0,why:'Capital of Arizona'},Plum:{fits:[]},Georgia:{fits:[3,6],ans:3,why:'“Georgia on My Mind”'},Austin:{fits:[0,8],ans:8,why:'Maker of the original Mini, alongside Morris'},Robin:{fits:[1],ans:1,why:'The garden favourite'},Jackson:{fits:[0,2,5],ans:2,why:'Michael Jackson'},Green:{fits:[7]},Heath:{fits:[4],ans:4,why:'Heath Ledger, in The Dark Knight'}},
-link:'All three are Cluedo suspects: Reverend Green, Professor Plum and Mrs Peacock.',accept:/clue|murder myst/i,near:/colou?r|shade|paint/i,hint:'Think board games.'},
-{id:'test-3',seats:['A golf club','Goes before “numeral”','A British comedian','A Star Wars actor','A metal','Invaded Britain','A car maker','Has been in the Rolling Stones','The classic name for a dog'],
-guests:{Norman:{fits:[5],ans:5,why:'In 1066'},Ford:{fits:[3,6],ans:6,why:'Founded by Henry Ford'},Bailey:{fits:[2]},Wood:{fits:[0,2,7],ans:0,why:'A wood, for long shots'},Roman:{fits:[1,5],ans:1,why:'Roman numerals'},Viking:{fits:[5]},Driver:{fits:[0,3],ans:3,why:'Adam Driver, who played Kylo Ren'},Brand:{fits:[2],ans:2,why:'Jo Brand'},Rover:{fits:[6,8],ans:8,why:'Good boy'},Fisher:{fits:[3]},Iron:{fits:[0,4],ans:4,why:'Chemical symbol Fe'},Richards:{fits:[7],ans:7,why:'Keith Richards'}},
-link:'All three are sea areas in the Shipping Forecast: Bailey, Fisher and Viking.',accept:/shipping|forecast|sea ?area/i,near:/\bseas?\b|ship|weather|boat|water|map/i,hint:'You might hear them together on the radio.'}];
+// Daily settings. Night 1 opens on LAUNCH, then one a day at midnight on the player's own clock.
+const LAUNCH=[2026,12,24];         // year, month, day: change this one line to move the start
+const FILE='puzzles.txt';         // one scrambled puzzle per line; add lines to add nights
+let PUZZLES=[];
+const unpack=l=>{const k='crumbleigh-hall',b=Uint8Array.from(atob(l),(c,i)=>c.charCodeAt(0)^k.charCodeAt(i%k.length)),p=JSON.parse(new TextDecoder().decode(b));p.accept=new RegExp(p.accept,'i');p.near=new RegExp(p.near,'i');return p};
+const dayNo=()=>{const n=new Date();return Math.round((Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())-Date.UTC(LAUNCH[0],LAUNCH[1]-1,LAUNCH[2]))/864e5)+1};
+const openTo=()=>Math.max(0,Math.min(dayNo(),PUZZLES.length));
 let cur=0,P,G,names,KEY;
-window.PUZZLES=PUZZLES;
-const MAX=4,PEN=30,$=i=>document.getElementById(i),key=p=>'seating-plan:'+p.id;
+
+const MAX=4,PEN=30,$=i=>document.getElementById(i),key=p=>'gatecrash:'+p.id;
 const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 const secs=()=>S.total??Math.floor((Date.now()-S.start)/1000)+PEN*S.pen;
 const fmt=t=>{const h=Math.floor(t/3600),m=Math.floor(t/60)%60,x=String(t%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`};
@@ -151,12 +148,13 @@ const finish=()=>{S.phase='end';if(S.start)S.total=secs()};
 const fresh=()=>({at:Array(9).fill(null),lock:Array(9).fill(0),mark:Array(9).fill(''),log:[],phase:'seat',tries:0,link:null,start:null,pen:0,total:null,replay:false});
 let S=fresh(),pick=null;// pick: {g:name} or {s:seat}
 const load=d=>{if(d&&Array.isArray(d.at)&&d.at.length===9)S={...fresh(),...d};draw()};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem('seating-plan:current',cur)}catch{}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const say=t=>$('msg').textContent=t||'Pick a guest, then a chair. Show me when all nine are seated.';
 function draw(){
  const live=S.phase=='seat',wait=live&&!S.start,left=names.filter(n=>!S.at.includes(n));
  tick();$('gate').hidden=!wait;$('table').hidden=$('butler').hidden=wait;document.body.dataset.view=wait?'gate':S.phase;
- $('nav').innerHTML=PUZZLES.map((p,i)=>`<button id="p${i+1}" aria-current="${i===cur}">Night ${i+1}${(i===cur?S:read(key(p)))?.phase=='end'?' ✓':''}</button>`).join('');
+ {const last=openTo(),done=i=>(i===cur?S:read(key(PUZZLES[i])))?.phase=='end';
+ $('nav').innerHTML=`<button id="prev" ${cur?'':'disabled'} aria-label="Previous night">‹</button><button id="now" aria-current="true">Night ${cur+1}${cur===last-1&&dayNo()===last?', tonight':''}${done(cur)?' ✓':''}</button><button id="next" ${cur<last-1?'':'disabled'} aria-label="Next night">›</button>`}
  $('tries').textContent=live?`${MAX-S.log.length} ${MAX-S.log.length==1?'check':'checks'} left`:'';
  $('table').innerHTML=P.seats.map((c,i)=>{const g=S.at[i],k=live||S.mark[i]=='ok'?S.mark[i]:'',m={ok:', right',mid:', true but not their chair',bad:', not true of them'}[k]||'';
   return `<button class="seat ${k} ${pick&&pick.s===i?'sel':''}" data-s="${i}" aria-label="${c}: ${g||'empty'}${m}"><span class="plate">${g?face(g):''}${g?`<span class="card" ${live&&!S.lock[i]?`draggable="true" data-g="${g}"`:''}>${g}</span>`:''}</span><span class="clue">${c}</span></button>`}).join('');
@@ -172,7 +170,7 @@ function draw(){
 }
 const rank=()=>S.won&&S.link?(S.total==null?'Footman':S.total<180?'Butler':S.total<360?'First footman':'Footman'):S.won||S.link?'Hall boy':'Dismissed without a reference';
 const LINK=location.protocol==='file:'?'':location.origin+location.pathname;
-const result=()=>[`Gatecrash, night ${cur+1}: ${S.won?S.log.length:'X'}/${MAX}${S.total!=null?` in ${fmt(S.total)}`:''}${S.replay?' (replay)':''}`,...S.log.map(r=>r.map(m=>({ok:'🟩',mid:'🟦',bad:'🟥'}[m])).join('')),`Gatecrashers ${S.link?'✅':'❌'}`,`Rank: ${rank()}`].join('\n');
+const result=()=>[`Gatecrash #${cur+1}: ${S.won?S.log.length:'X'}/${MAX}${S.total!=null?` in ${fmt(S.total)}`:''}${S.replay?' (replay)':''}`,...S.log.map(r=>r.map(m=>({ok:'🟩',mid:'🟦',bad:'🟥'}[m])).join('')),`Gatecrashers ${S.link?'✅':'❌'}`,`Rank: ${rank()}`].join('\n');
 function put(g,s){// move guest g to seat s; whoever was there swaps back
  if(S.lock[s])return;const from=S.at.indexOf(g),old=S.at[s];
  if(from>=0){if(S.lock[from])return;S.at[from]=old===g?null:old;S.mark[from]=''}
@@ -207,10 +205,15 @@ $('form').onsubmit=e=>{e.preventDefault();const v=$('link').value.trim();if(!v)r
  $('link').value='';save();draw();if(S.phase=='end')$('end').scrollIntoView({block:'nearest'})};
 $('share').onclick=async()=>{try{await navigator.clipboard.writeText((result()+'\n'+LINK).trim());$('share').textContent='Copied'}catch{$('share').textContent='Select the text above to copy'}setTimeout(()=>$('share').textContent='Copy result',2500)};
 $('again').onclick=()=>{S=fresh();S.replay=true;pick=null;say('');$('dmsg').textContent='';save();draw();scrollTo(0,0)};
-function open(i,d){cur=PUZZLES[i]?i:0;P=PUZZLES[cur];G=P.guests;names=Object.keys(G);KEY=key(P);S=fresh();pick=null;say('');$('dmsg').textContent='';$('link').value='';load(d||read(KEY));try{localStorage.setItem('seating-plan:current',cur)}catch{}}
-$('nav').onclick=e=>{const b=e.target.closest('button');if(b)open([...$('nav').children].indexOf(b))};
+function open(i,d){cur=PUZZLES[i]?i:0;P=PUZZLES[cur];G=P.guests;names=Object.keys(G);KEY=key(P);S=fresh();pick=null;say('');$('dmsg').textContent='';$('link').value='';load(d||read(KEY));}
+$('nav').onclick=e=>{const id=e.target.closest('button')?.id,to=id=='prev'?cur-1:id=='next'?cur+1:id=='now'?openTo()-1:-1;if(to>=0&&to<openTo())open(to)};
 $('start').onclick=()=>{S.start=Date.now();save();draw()};
-open(+read('seating-plan:current')||0);
-setInterval(()=>{if(S.phase!='end')tick()},500);
-const hot=window.claude?.hot;hot?.snapshot?.(()=>({cur,S}));hot?.ready?.(d=>{if(d?.S)open(d.cur,d.S)});
+const shut=t=>{document.body.dataset.view='gate';$('nav').hidden=$('gate').hidden=$('table').hidden=$('butler').hidden=$('acts').hidden=$('guests').hidden=true;$('intro').textContent=t};
+let shown=0;
+(async()=>{try{const r=await fetch(FILE,{cache:'no-cache'});if(!r.ok)throw 0;PUZZLES=(await r.text()).trim().split(/\s+/).map(unpack)}catch{return shut('The butler can’t find tonight’s guest list. Check your connection and reload.')}
+ shown=openTo();
+ if(!shown)return shut('The doors open on '+new Date(LAUNCH[0],LAUNCH[1]-1,LAUNCH[2]).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})+'. Do dress for dinner.');
+ open(shown-1);
+ setInterval(()=>{if(S.phase!='end')tick();if(openTo()!==shown){shown=openTo();draw()}$('later').textContent=later()},500)})();
+const later=()=>{const n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1)-n;if(dayNo()>=PUZZLES.length)return'That was the last night for now. Thank you for coming.';const t=Math.ceil(m/6e4);return`Next dinner in ${Math.floor(t/60)}h ${t%60}m.`};
 }</script></body></html>
