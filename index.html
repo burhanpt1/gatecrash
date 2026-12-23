@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8">
-<meta name="version" content="DAILY (14 nights, needs puzzles.txt), 23 Dec 2026, build 10">
+<meta name="version" content="DAILY (14 nights, needs puzzles.txt), 23 Dec 2026, build 11">
 <script>if(location.hostname=='burhanpt1.github.io')location.replace('https://gatecrash.dev/')</script>
 <title>Gatecrash</title>
 <meta name="description" content="Nine chairs, twelve guests, three gatecrashers. A trivia puzzle against the clock.">
@@ -72,6 +72,9 @@ body[data-view=gate] header .row:first-child{justify-content:center}body[data-vi
 .face{display:block;width:48px;height:48px;pointer-events:none}.plate .face{position:absolute;width:calc(var(--p)*.57);height:calc(var(--p)*.57);left:21.5%;top:0}
 .card{font-size:21px;line-height:1;background:#fff;color:var(--dark);border:2px solid var(--dark);border-bottom-width:4px;padding:6px 3px;display:block;text-align:center}
 .plate .card{position:absolute;left:50%;bottom:-7px;padding:3px;transform:translateX(-50%);width:98px}
+.card[data-g]{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}@media(hover:hover){.card[data-g]{cursor:grab}}
+.lifted{opacity:.35}.seat.over .plate{outline:4px solid var(--teal);outline-offset:2px}
+#ghost{position:fixed;left:0;top:0;z-index:8;pointer-events:none;display:flex;flex-direction:column;align-items:center}#ghost .card{width:104px;background:var(--gold)}
 #butler{display:flex;gap:16px;align-items:center;margin:34px 4px 0}#butler img{width:64px;height:64px;background:var(--teal);--e:#1d0f1c;flex:none}
 #msg{flex:1;margin:0;background:#fff;color:var(--dark);padding:10px 12px;--e:#1d0f1c;min-height:56px;display:flex;align-items:center}
 #guests{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:20px 0}
@@ -178,7 +181,7 @@ const fresh=()=>({at:Array(9).fill(null),lock:Array(9).fill(0),mark:Array(9).fil
 let S=fresh(),pick=null;// pick: {g:name} or {s:seat}
 const load=d=>{if(d&&Array.isArray(d.at)&&d.at.length===9)S={...fresh(),...d};draw()};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
-const say=t=>$('msg').textContent=t||'Pick a guest, then a chair. Show me when all nine are seated.';
+const say=t=>$('msg').textContent=t||'Drag a guest to a chair, or tap one, then the other. Show me when all nine are seated.';
 function draw(){
  const live=S.phase=='seat',wait=live&&!S.start,left=names.filter(n=>!S.at.includes(n));
  tick();$('gate').hidden=!wait;$('table').hidden=$('butler').hidden=wait;document.body.dataset.view=wait?'gate':S.phase;
@@ -188,9 +191,9 @@ function draw(){
  $('list').innerHTML=PUZZLES.slice(0,last).map((p,i)=>`<button class="px" data-n="${i}" aria-current="${i===cur}">Night ${i+1}${done(i)?' ✓':''}</button>`).reverse().join('')}
  $('tries').textContent=live?`${MAX-S.log.length} ${MAX-S.log.length==1?'check':'checks'} left`:'';
  $('table').innerHTML=P.seats.map((c,i)=>{const g=S.at[i],k=live||S.mark[i]=='ok'?S.mark[i]:'',m={ok:', right',mid:', true but not their chair',bad:', not true of them'}[k]||'';
-  return `<button class="seat ${k} ${pick&&pick.s===i?'sel':''}" data-s="${i}" aria-label="${c}: ${g||'empty'}${m}"><span class="plate">${g?face(g):''}${g?`<span class="card" ${live&&!S.lock[i]?`draggable="true" data-g="${g}"`:''}>${g}</span>`:''}</span><span class="clue">${c}</span></button>`}).join('');
+  return `<button class="seat ${k} ${pick&&pick.s===i?'sel':''}" data-s="${i}" aria-label="${c}: ${g||'empty'}${m}"><span class="plate">${g?face(g):''}${g?`<span class="card" ${live&&!S.lock[i]?`data-g="${g}"`:''}>${g}</span>`:''}</span><span class="clue">${c}</span></button>`}).join('');
  $('guests').hidden=$('acts').hidden=!live||wait;
- $('guests').innerHTML=left.map(n=>`<button class="card ${pick&&pick.g===n?'sel':''}" draggable="true" data-g="${n}" aria-pressed="${!!(pick&&pick.g===n)}">${face(n)}${n}</button>`).join('');
+ $('guests').innerHTML=left.map(n=>`<button class="card ${pick&&pick.g===n?'sel':''}" data-g="${n}" aria-pressed="${!!(pick&&pick.g===n)}">${face(n)}${n}</button>`).join('');
  $('check').disabled=S.at.includes(null);
  $('door').hidden=live;$('form').hidden=S.phase!='link';$('end').hidden=S.phase!='end';
  if(!live)$('crash').innerHTML=left.map(n=>`<span class="crasher">${face(n)}<span class="card">${n}</span></span>`).join('');
@@ -215,10 +218,27 @@ $('table').onclick=e=>{const b=e.target.closest('.seat');if(!b||S.phase!='seat')
 $('guests').onclick=e=>{const g=e.target.closest('button')?.dataset.g;if(!g)return;
  if(pick&&pick.s!=null)return put(g,pick.s);
  pick=pick&&pick.g===g?null:{g};say(pick?`Choose a chair for ${g}.`:'');draw();[...$('guests').children].find(b=>b.dataset.g===g)?.focus()};
-document.addEventListener('dragstart',e=>{const g=e.target.dataset?.g;if(g)e.dataTransfer.setData('text/plain',g)});
-document.addEventListener('dragover',e=>{if(e.target.closest?.('.seat,#guests'))e.preventDefault()});
-document.addEventListener('drop',e=>{const g=e.dataTransfer.getData('text/plain'),b=e.target.closest?.('.seat'),z=e.target.closest?.('#guests');if(!(b||z))return;e.preventDefault();if(!G[g]||S.phase!='seat')return;
- if(b)put(g,+b.dataset.s);else if(S.at.includes(g))unseat(S.at.indexOf(g))});
+// dragging, by finger or mouse. A press that moves under 8px is still a tap, handled above.
+let drag=null,dropped=false,flicked=false,owed=0;
+const under=e=>{const t=document.elementFromPoint(e.clientX,e.clientY);return{seat:t?.closest('.seat'),tray:t?.closest('#guests')}};
+const endDrag=()=>{if(!drag)return;drag.ghost?.remove();drag.el.classList.remove('lifted');document.querySelector('.seat.over')?.classList.remove('over');drag=null};
+document.addEventListener('pointerdown',e=>{dropped=false;clearTimeout(owed);if(drag||S.phase!='seat'||!S.start||e.button||!e.isPrimary)return;
+ const seat=e.target.closest('.seat'),el=seat?seat.querySelector('.card[data-g]'):e.target.closest('#guests [data-g]');
+ if(el)drag={el,g:el.dataset.g,id:e.pointerId,x:e.clientX,y:e.clientY,lift:e.pointerType=='mouse'?0:34}});
+document.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;
+ if(!drag.ghost){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;
+  const n=drag.ghost=document.createElement('div');n.id='ghost';n.setAttribute('aria-hidden','true');n.innerHTML=face(drag.g)+`<span class="card">${drag.g}</span>`;document.body.append(n);drag.el.classList.add('lifted')}
+ drag.ghost.style.transform=`translate(${e.clientX}px,${e.clientY-drag.lift}px) translate(-50%,-70%)`;
+ const{seat}=under(e),old=document.querySelector('.seat.over');if(seat!==old){old?.classList.remove('over');if(seat&&!S.lock[+seat.dataset.s])seat.classList.add('over')}});
+document.addEventListener('pointerup',e=>{
+ // Chromium can swallow the first tap after a quick finger drag. If no click follows that tap, supply it.
+ if(flicked&&!drag?.ghost&&e.pointerType!='mouse'){flicked=false;const b=e.target.closest('button');if(b)owed=setTimeout(()=>{if(b.isConnected&&!b.disabled){b.click();dropped=true;setTimeout(()=>dropped=false,400)}},80)}
+ if(!drag||e.pointerId!==drag.id)return;const{g,ghost}=drag;endDrag();if(!ghost)return;
+ dropped=true;flicked=e.pointerType!='mouse';setTimeout(()=>dropped=false);const{seat,tray}=under(e),from=S.at.indexOf(g);
+ if(seat){const to=+seat.dataset.s;if(S.lock[to])say('Quite right where they are. Leave that one be.');else if(to!==from)put(g,to)}
+ else if(tray&&from>=0)unseat(from)});
+document.addEventListener('pointercancel',endDrag);
+document.addEventListener('click',e=>{clearTimeout(owed);if(dropped){dropped=false;e.stopPropagation();e.preventDefault()}},true);
 $('clear').onclick=()=>{S.at=S.at.map((g,i)=>S.lock[i]?g:null);S.mark=S.mark.map((m,i)=>S.lock[i]?m:'');pick=null;say('');save();draw()};
 $('check').onclick=()=>{
  S.mark=S.at.map((g,i)=>G[g].ans===i?'ok':G[g].fits.includes(i)?'mid':'bad');S.log.push([...S.mark]);S.lock=S.mark.map(m=>m=='ok'?1:0);pick=null;
