@@ -1,0 +1,6 @@
+// Cloudflare settings: serve this folder as plain files. .assetsignore lists what not to serve.
+{
+  "name": "gatecrash",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./" }
+}
