@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8">
-<meta name="version" content="DAILY (14 nights, needs puzzles.txt), 23 Dec 2026, build 9">
+<meta name="version" content="DAILY (14 nights, needs puzzles.txt), 23 Dec 2026, build 10">
 <script>if(location.hostname=='burhanpt1.github.io')location.replace('https://gatecrash.dev/')</script>
 <title>Gatecrash</title>
 <meta name="description" content="Nine chairs, twelve guests, three gatecrashers. A trivia puzzle against the clock.">
@@ -43,14 +43,17 @@ body[data-view=seat] #hall,body[data-view=link] #hall{display:none}</style>
 <style>
 header .row:first-child{justify-content:space-between}
 #clock{font-size:42px;font-weight:700;font-variant-numeric:tabular-nums}#tries{margin-left:auto}
-#nav{display:flex;gap:12px;margin:14px 4px}#nav button{flex:0 0 56px;font-size:26px;min-height:44px;border:0;background:#3a1020;padding:0 4px;--e:#1d0f1c;box-shadow:0 -4px 0 var(--e),0 4px 0 var(--e),-4px 0 0 var(--e),4px 0 0 var(--e)}#nav button:disabled{opacity:.35;cursor:default}#nav #now{flex:1;font-size:inherit}#nav [aria-current=true]{background:var(--teal);color:#fff;font-weight:700}
 body[data-view=gate] header .row:first-child{justify-content:center}body[data-view=gate] #clock{display:none}body[data-view=gate] h1{font-size:clamp(72px,24vw,120px);line-height:.9}
+#night{margin:10px 0 0}body[data-view=gate] :is(#night,#intro){text-align:center}
+#nights{margin-top:28px;font-size:19px}#nights .row{justify-content:center}#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:16px;margin:10px 4px 0}
+#list button{min-height:44px;border:0;background:#3a1020;padding:0 4px;--e:#1d0f1c}#list [aria-current=true]{background:var(--teal);color:#fff}
+
 .keys{font-size:19px;gap:4px 16px}.keys i{display:inline-grid;place-items:center;width:24px;height:24px;margin-right:7px;border:2px solid var(--dark);color:var(--dark);font-style:normal;line-height:1}
 #gate{background:var(--linen);color:var(--dark);padding:24px 18px;margin:22px 4px;text-align:center;--e:#8a5230}#gate p{max-width:54ch;margin-inline:auto}#gate .main{margin-top:12px}
 </style>
 <header>
 <div class="row"><h1>Gatecrash</h1><span id="clock" role="timer" aria-label="Time"></span></div>
-<nav id="nav" aria-label="Puzzles"></nav>
+<p id="night"></p>
 <p id="intro">Twelve guests have turned up for dinner. You only invited nine. Figure out where each guest should sit, and what the gatecrashers have in common.</p>
 <p class="row keys"><span><i style="background:#36b37e">✓</i>Right chair</span><span><i style="background:#5ab0ff">~</i>True, but not their chair</span><span><i style="background:#d3202f;color:#fff">×</i>Not true of them</span></p>
 </header>
@@ -81,9 +84,9 @@ body[data-view=gate] header .row:first-child{justify-content:center}body[data-vi
 #doors{position:fixed;inset:0;z-index:9;display:flex;pointer-events:none;overflow:hidden;perspective:1400px}
 #doors canvas{flex:none;width:50%;height:100%;image-rendering:pixelated;transform-origin:left;animation:swing .9s steps(10) .2s both}#doors canvas+canvas{transform-origin:right;--a:98deg}
 @keyframes swing{to{transform:rotateY(var(--a,-98deg))}}
-/* while seating: table first, then the key and the night picker below everything else */
+/* while seating: table first, then the key and the other nights below everything else */
 body[data-view=seat] main{display:flex;flex-direction:column;padding-top:8px}body[data-view=seat] header{display:contents}
-body[data-view=seat] #intro{display:none}body[data-view=seat] .keys{order:1;margin-top:14px}body[data-view=seat] #nav{order:2}
+body[data-view=seat] :is(#intro,#night){display:none}body[data-view=seat] .keys{order:1;margin-top:14px}body[data-view=seat] #nights{order:2;margin-top:14px}
 body[data-view=seat] #table{margin:6px 4px 20px;padding:10px 4px 8px;gap:4px 2px}body[data-view=seat] .seat{gap:10px;padding:2px}
 body[data-view=seat] #butler{margin:12px 4px 0;gap:12px}body[data-view=seat] #butler img{width:44px;height:44px}body[data-view=seat] #msg{min-height:44px;padding:4px 10px}
 body[data-view=seat] #guests{margin-bottom:8px}body[data-view=seat] #clock{font-size:36px}
@@ -104,6 +107,7 @@ body[data-view=seat] #guests{margin-bottom:8px}body[data-view=seat] #clock{font-
 <section id="door" class="px" hidden><h2>Who let these three in?</h2><div id="crash"></div>
 <form id="form"><label for="link">What do they have in common?</label><div class="row" style="margin-top:8px"><input id="link" autocomplete="off" maxlength="80"><button class="main">Show them the door</button></div></form><p id="dmsg" role="status" aria-live="polite"></p></section>
 <section id="end" class="px" hidden><h2 id="etitle"></h2><p id="elink"></p><div id="grid"></div><p id="later"></p><div class="row"><button class="main" id="share">Copy result</button><button class="quiet" id="again">Play again</button></div><ul id="why"></ul></section>
+<nav id="nights" aria-label="Other nights"><div class="row"><button class="quiet" id="tonight">Tonight’s dinner</button><button class="quiet" id="past" aria-expanded="false" aria-controls="list">Past dinners</button></div><div id="list" hidden></div></nav>
 </main>
 <script>{
 // ---------- pixel art: everything is drawn with 1px rectangles on small canvases, then scaled up
@@ -179,7 +183,9 @@ function draw(){
  const live=S.phase=='seat',wait=live&&!S.start,left=names.filter(n=>!S.at.includes(n));
  tick();$('gate').hidden=!wait;$('table').hidden=$('butler').hidden=wait;document.body.dataset.view=wait?'gate':S.phase;
  {const last=openTo(),done=i=>(i===cur?S:read(key(PUZZLES[i])))?.phase=='end';
- $('nav').innerHTML=`<button id="prev" ${cur?'':'disabled'} aria-label="Previous night">‹</button><button id="now" aria-current="true">Night ${cur+1}${cur===last-1&&dayNo()===last?', tonight':''}${done(cur)?' ✓':''}</button><button id="next" ${cur<last-1?'':'disabled'} aria-label="Next night">›</button>`}
+ $('night').textContent=`Night ${cur+1}, ${new Date(LAUNCH[0],LAUNCH[1]-1,LAUNCH[2]+cur).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}`;
+ $('nights').hidden=last<2;$('tonight').hidden=cur===last-1;$('tonight').textContent=dayNo()===last?'Tonight’s dinner':'Latest dinner';
+ $('list').innerHTML=PUZZLES.slice(0,last).map((p,i)=>`<button class="px" data-n="${i}" aria-current="${i===cur}">Night ${i+1}${done(i)?' ✓':''}</button>`).reverse().join('')}
  $('tries').textContent=live?`${MAX-S.log.length} ${MAX-S.log.length==1?'check':'checks'} left`:'';
  $('table').innerHTML=P.seats.map((c,i)=>{const g=S.at[i],k=live||S.mark[i]=='ok'?S.mark[i]:'',m={ok:', right',mid:', true but not their chair',bad:', not true of them'}[k]||'';
   return `<button class="seat ${k} ${pick&&pick.s===i?'sel':''}" data-s="${i}" aria-label="${c}: ${g||'empty'}${m}"><span class="plate">${g?face(g):''}${g?`<span class="card" ${live&&!S.lock[i]?`draggable="true" data-g="${g}"`:''}>${g}</span>`:''}</span><span class="clue">${c}</span></button>`}).join('');
@@ -231,7 +237,9 @@ $('form').onsubmit=e=>{e.preventDefault();const v=$('link').value.trim();if(!v)r
 $('share').onclick=async()=>{try{await navigator.clipboard.writeText((result()+'\n'+LINK).trim());$('share').textContent='Copied'}catch{$('share').textContent='Select the text above to copy'}setTimeout(()=>$('share').textContent='Copy result',2500)};
 $('again').onclick=()=>{S=fresh();S.replay=true;pick=null;say('');$('dmsg').textContent='';save();draw();scrollTo(0,0)};
 function open(i,d){cur=PUZZLES[i]?i:0;P=PUZZLES[cur];G=P.guests;names=Object.keys(G);KEY=key(P);S=fresh();pick=null;say('');$('dmsg').textContent='';$('link').value='';load(d||read(KEY));}
-$('nav').onclick=e=>{const id=e.target.closest('button')?.id,to=id=='prev'?cur-1:id=='next'?cur+1:id=='now'?openTo()-1:-1;if(to>=0&&to<openTo())open(to)};
+const list=on=>{$('list').hidden=!on;$('past').setAttribute('aria-expanded',on)},go=i=>{list(false);open(i);scrollTo(0,0)};
+$('past').onclick=()=>{list($('list').hidden);if(!$('list').hidden)$('list').scrollIntoView({block:'nearest'})};
+$('tonight').onclick=()=>go(openTo()-1);$('list').onclick=e=>{const n=e.target.closest('button')?.dataset.n;if(n!=null)go(+n)};
 const SWING=matchMedia('(prefers-reduced-motion:reduce)').matches?0:1000; // ms before the clock starts
 function doors(){const d=document.createElement('div');d.id='doors';d.setAttribute('aria-hidden','true');
  const z=innerWidth<600?3:4,w=Math.ceil(innerWidth/2/z),h=Math.ceil(innerHeight/z),GOLD='#d9a441',LIT='#ffe08a',DEEP='#b87a1a';
@@ -275,7 +283,7 @@ function doors(){const d=document.createElement('div');d.id='doors';d.setAttribu
   d.append(c)}
  d.lastChild.onanimationend=()=>d.remove();document.body.append(d)}
 $('start').onclick=()=>{if(SWING)doors();S.start=Date.now()+SWING;save();draw();scrollTo(0,0)};
-const shut=t=>{document.body.dataset.view='gate';$('nav').hidden=$('gate').hidden=$('table').hidden=$('butler').hidden=$('acts').hidden=$('guests').hidden=true;$('intro').textContent=t};
+const shut=t=>{document.body.dataset.view='gate';$('nights').hidden=$('night').hidden=$('gate').hidden=$('table').hidden=$('butler').hidden=$('acts').hidden=$('guests').hidden=true;$('intro').textContent=t};
 let shown=0;
 (async()=>{try{const r=await fetch(FILE,{cache:'no-cache'});if(!r.ok)throw 0;PUZZLES=(await r.text()).trim().split(/\s+/).map(unpack)}catch{return shut('The butler can’t find tonight’s guest list. Check your connection and reload.')}
  shown=openTo();
