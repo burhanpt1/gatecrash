@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8">
-<meta name="version" content="DAILY (15 nights, needs puzzles.txt), 24 Dec 2026, build 13">
+<meta name="version" content="DAILY (15 nights, needs puzzles.txt), 26 Dec 2026, build 14">
 <script>if(location.hostname=='burhanpt1.github.io')location.replace('https://gatecrash.dev/')</script>
 <title>Gatecrash</title>
 <meta name="description" content="Nine chairs, twelve guests, three gatecrashers. A trivia puzzle against the clock.">
@@ -105,11 +105,12 @@ body[data-view=seat] #guests{margin-bottom:8px}body[data-view=seat] #clock{font-
 #crash{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0;max-width:420px}.crasher{display:flex;flex-direction:column;align-items:center}.crasher .face{width:80px;height:80px}.crasher .card{width:100%}
 #door input{flex:1 1 200px;min-height:46px;border:4px solid var(--dark);border-radius:0;background:#fff;color:var(--dark);padding:0 12px}
 #end ul{padding:0;list-style:none;margin:16px 0 0}#end li{padding:8px 0;border-top:2px dashed #b9a99c}
+#end h3{margin:22px 0 8px;font-size:26px;line-height:1.05}#stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center;font-size:18px;line-height:1}#stats div{background:#f0e2cf;padding:10px 4px}#stats b{display:block;font-size:34px;margin-bottom:4px}.small{font-size:18px}@media(max-width:599px){#stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #grid{white-space:pre-line;line-height:1.35;margin:14px 0}
 </style>
 <section id="door" class="px" hidden><h2>Who let these three in?</h2><div id="crash"></div>
 <form id="form"><label for="link">What do they have in common?</label><div class="row" style="margin-top:8px"><input id="link" autocomplete="off" maxlength="80"><button class="main">Show them the door</button></div></form><p id="dmsg" role="status" aria-live="polite"></p></section>
-<section id="end" class="px" hidden><h2 id="etitle"></h2><p id="elink"></p><div id="grid"></div><p id="later"></p><div class="row"><button class="main" id="share">Copy result</button><button class="quiet" id="again">Play again</button></div><ul id="why"></ul></section>
+<section id="end" class="px" hidden><h2 id="etitle"></h2><p id="elink"></p><div id="grid"></div><p id="rankline"></p><p id="later"></p><div class="row"><button class="main" id="share">Copy result</button><button class="quiet" id="again">Play again</button></div><h3>Your service record</h3><div id="stats"></div><p class="small">A run counts dinners finished on the night itself.</p><ul id="why"></ul></section>
 <nav id="nights" aria-label="Other nights"><div class="row"><button class="quiet" id="tonight">Tonight’s dinner</button><button class="quiet" id="past" aria-expanded="false" aria-controls="list">Past dinners</button></div><div id="list" hidden></div></nav>
 </main>
 <script>{
@@ -139,13 +140,20 @@ function face(n){ // portrait is seeded by the name, so it's stable and never a 
 const butlerFace=(()=>{const[c,R]=cv(16,16);R(INK,2,12,12,4);R('#fff',6,12,4,4);R(INK,6,12,4,1);R(SKIN[0],6,10,4,2);R(SKIN[0],4,2,8,9);R('#bdb8c4',3,3,2,5);R('#bdb8c4',11,3,2,5);R('#bdb8c4',5,1,6,1);R(INK,5,5,2,1);R(INK,9,5,2,1);R(INK,6,6);R(INK,9,6);R('#d99f78',7,7,2,1);R('#a86a50',6,9,4,1);return c.toDataURL()})();
 document.getElementById('bface').src=butlerFace;
 let flick=0,snow=0;
-const christmas=()=>{const d=new Date();return d.getMonth()==11&&d.getDate()==25};// the hall is dressed for one day, by the player's own clock
-function scene(){const XM=christmas(),el=document.getElementById('scene'),w0=el.parentNode.clientWidth;if(!w0)return;const z=w0<600?2:3,w=Math.ceil(w0/z),H=84,m=w>>1;
+// Days the hall is dressed for, by the player's own clock: month-day, then the look
+const DRESS={'12-25':'christmas','12-31':'newyear','1-1':'newyear'};
+const dress=()=>{const d=new Date();return DRESS[`${d.getMonth()+1}-${d.getDate()}`]};
+const D35=['111101101101111','010110010010111','111001111100111','111001111001111','101101111001001','111100111001111','111100111101111','111001010010010','111101111101111','111101111001111'];// 3x5 numerals
+function scene(){const look=dress(),XM=look=='christmas',NY=look=='newyear',el=document.getElementById('scene'),w0=el.parentNode.clientWidth;if(!w0)return;const z=w0<600?2:3,w=Math.ceil(w0/z),H=84,m=w>>1;
  el.width=w;el.height=H;el.style.height=H*z+'px';el.style.width=w*z+'px';const g=el.getContext('2d'),R=(k,x,y,w=1,h=1)=>{g.fillStyle=k;g.fillRect(Math.round(x),y,w,h)};
  R('#5b1828',0,0,w,52);for(let x=m%12-12;x<w;x+=12)R('#64202f',x,0,5,52);
  R('#8a5230',0,50,w,3);R('#5a311f',0,53,w,15);for(let x=m%22-22;x<w;x+=22){R('#74432a',x+3,56,16,9);R('#4b2818',x+4,57,15,8);R('#643823',x+4,57,14,7)}
  R('#3a1e16',0,67,w,1);for(let y=0;y<4;y++)for(let x=-8+(m%16);x<w+16;x+=16){R('#e9dcc6',x+(y%2?8:0),68+y*4,8,4);R('#2c1a26',x+(y%2?0:8),68+y*4,8,4)}
- const win=x=>{R('#d9a441',x-14,6,28,40);R('#22356b',x-12,8,24,36);R('#31498c',x-12,28,24,16);R('#fff',x-7,13);R('#fff',x+5,19);R('#cdd8ff',x-3,24);if(XM){for(let i=0;i<14;i++)R(i%3?'#fff':'#cdd8ff',x-12+(i*7+(snow+i>>2)%3)%24,8+(i*11+snow*(1+i%2))%35);R('#fff',x-12,42,24,2);R('#fff',x-12,41,7,1);R('#fff',x+3,41,9,1)}R('#d9a441',x-1,8,2,36);R('#d9a441',x-12,24,24,2);R('#9c2238',x-19,4,7,44);R('#9c2238',x+12,4,7,44);R('#c23a50',x-17,6,2,42);R('#c23a50',x+14,6,2,42);R('#d9a441',x-20,3,40,2)};
+ const win=x=>{R('#d9a441',x-14,6,28,40);R('#22356b',x-12,8,24,36);R('#31498c',x-12,28,24,16);R('#fff',x-7,13);R('#fff',x+5,19);R('#cdd8ff',x-3,24);if(XM){for(let i=0;i<14;i++)R(i%3?'#fff':'#cdd8ff',x-12+(i*7+(snow+i>>2)%3)%24,8+(i*11+snow*(1+i%2))%35);R('#fff',x-12,42,24,2);R('#fff',x-12,41,7,1);R('#fff',x+3,41,9,1)}
+  if(NY)for(let i=0;i<3;i++){// fireworks: a rocket, then a widening burst
+   const p=(snow+i*3+(x>m?2:0))%9,a=x+[-6,5,-1][i],b=[18,15,28][i],k=['#ffd45e','#ff6b6b','#8fd694'][i],dot=(k,a,b)=>{a=Math.round(a);b=Math.round(b);if(a>=x-12&&a<x+12&&b>7&&b<44)R(k,a,b)};
+   if(p<2)for(let q=0;q<3;q++)dot('#ffb02e',a,b+(2-p)*7+q);else if(p<7)for(let q=0;q<12;q++){const t=q*Math.PI/6,l=(p-1)*(q%2?1.3:1.9);dot(p<5?k:'#8a6a9c',a+l*Math.cos(t),b+l*Math.sin(t)+(p>4?1:0));if(p>2&&p<6)dot(q%2?'#fff':k,a+l*.55*Math.cos(t+.26),b+l*.55*Math.sin(t+.26));if(p<4)dot('#fff',a,b)}}
+  R('#d9a441',x-1,8,2,36);R('#d9a441',x-12,24,24,2);R('#9c2238',x-19,4,7,44);R('#9c2238',x+12,4,7,44);R('#c23a50',x-17,6,2,42);R('#c23a50',x+14,6,2,42);R('#d9a441',x-20,3,40,2)};
  const pic=(x,k)=>{R('#d9a441',x-9,12,18,23);R('#f0cc6e',x-9,12,18,1);R('#26382f',x-7,14,14,19);R(k,x-5,26,10,7);R(SKIN[1],x-3,18,6,7);R('#e8e2da',x-4,16,8,3);R('#e8e2da',x-4,18,1,6);R('#e8e2da',x+3,18,1,6);R(INK,x-2,21);R(INK,x+1,21)};
  const xs=[52,122,192,262,332];xs.forEach((d,i)=>{for(const s of[-1,1])i%2?pic(m+s*d,s<0?'#7a2f6b':'#2d5f86'):win(m+s*d)});
  // chandelier
@@ -161,14 +169,24 @@ function scene(){const XM=christmas(),el=document.getElementById('scene'),w0=el.
   for(let i=0;i<16;i++){const y=4+i*2.6|0,b=Math.floor(y/11)*2.2+(y%11)*.55,x=t+Math.round(Math.sin(i*2.4)*b*.8);i%2?R(i+flick*2&2?'#fff08a':'#d9a441',x,28+y):R(lamp[i/2%3],x,28+y,2,2)}
   R('#ffd45e',t-1,24,3,4);R('#ffd45e',t-2,25,5,1);R('#fff',t,25);
   R('#7fd6ff',t+4,72,7,6);R('#fff',t+7,72,1,6);R('#fff',t+4,74,7,1);R('#d9a441',t-11,74,6,4);R('#c22f45',t-9,74,1,4)}
+ if(NY){// bunting, the year in gilt, a longcase clock and balloons
+  const gay=['#d9a441','#c22f45','#1f7a80','#e9dcc6'],now=new Date(),eve=now.getMonth()==11,yr=String(now.getFullYear()+(eve?1:0));
+  for(let i=0;i<w/5;i++)R(gay[i%4],(i*37)%w,(i*23+snow)%47,1,1+i%2);// confetti
+  R('#e9dcc6',0,48,w,1);for(let x=m%8-8,n=0;x<w;x+=8,n++)for(let q=0;q<4;q++)R(gay[n%4],x+q,49+q,7-2*q,1);
+  for(let n=0;n<4;n++){const x=m-23+n*12;R('#f0cc6e',x+4,18,1,5);[...D35[yr[n]]].forEach((v,q)=>{if(+v){const a=x+q%3*3,b=23+(q/3|0)*3;R(INK,a+1,b+1,3,3)}});[...D35[yr[n]]].forEach((v,q)=>{if(+v){const a=x+q%3*3,b=23+(q/3|0)*3;R(q<6?'#ffe08a':'#f0b83c',a,b,3,3)}})}
+  const t=Math.max(11,m-85);R('#0004',t-9,77,20,2);R('#3a1e16',t-7,24,15,54);R('#8a5230',t-6,25,13,52);R('#6b3a22',t-5,42,11,30);R('#1d0f1c',t-3,44,7,24);R('#d9a441',t-7,23,15,1);R('#d9a441',t-5,21,11,2);R('#ffe08a',t,18,1,3);R('#d9a441',t-7,40,15,1);R('#d9a441',t-8,75,17,3);
+  R('#d9a441',t-5,27,11,11);R('#fff8ea',t-4,28,9,9);for(const[a,b]of[[0,-4],[0,4],[-4,0],[4,0]])R('#8a5230',t+a,32+b);R(INK,t,29,1,4);if(eve)R(INK,t-1,29,1,2);R('#c22f45',t,32);
+  R('#d9a441',t+(flick?1:-1),44,1,16);R('#ffe08a',t+(flick?1:-1)-1,59,3,3);
+  const B=Math.min(w-10,m+86);for(const[a,b,k,l]of[[-5,34,'#c22f45','#ff8f8f'],[4,30,'#d9a441','#ffe08a'],[0,41,'#1f7a80','#6fc7cd']]){for(let y=b+5;y<74;y++)R('#e9dcc6',B+Math.round(a*(74-y)/(74-b)),y);R(k,B+a-3,b-4,7,8);R(k,B+a-4,b-3,9,6);R(k,B+a-1,b+4,3,1);R(l,B+a-2,b-3,2,2)}R('#d9a441',B-2,73,5,4)}
  // staff, feet at y=78
  const base=(x,skin)=>{R('#0004',x-6,77,13,2);R(skin,x-3,49,6,7);R(INK,x-2,52);R(INK,x+1,52)};
  const legs=(x,k)=>{R(k,x-3,68,2,9);R(k,x+1,68,2,9);R(INK,x-4,76,3,2);R(INK,x+1,76,3,2)};
- const butler=x=>{base(x,SKIN[0]);R('#bdb8c4',x-3,47,6,2);R('#bdb8c4',x-4,49,1,4);R('#bdb8c4',x+3,49,1,4);legs(x,'#3b3446');R(INK,x-5,56,10,12);R(INK,x-5,68,2,4);R(INK,x+3,68,2,4);R('#fff',x-1,56,2,7);R('#c22f45',x-1,57,2,1);R(INK,x+5,57,4,2);R(INK,x+8,54,2,4);R('#dfe3ea',x+4,52,12,1);R('#b8becb',x+6,47,8,5);R('#f4f6fa',x+7,46,6,3);R('#8b93a5',x+9,45,2,1)};
+ const butler=x=>{base(x,SKIN[0]);R('#bdb8c4',x-3,47,6,2);R('#bdb8c4',x-4,49,1,4);R('#bdb8c4',x+3,49,1,4);legs(x,'#3b3446');R(INK,x-5,56,10,12);R(INK,x-5,68,2,4);R(INK,x+3,68,2,4);R('#fff',x-1,56,2,7);R('#c22f45',x-1,57,2,1);R(INK,x+5,57,4,2);R(INK,x+8,54,2,4);R('#dfe3ea',x+4,52,12,1);if(NY)for(const a of[5,9,13]){R('#cfe8ff',x+a-1,45,3,4);R('#ffd45e',x+a-1,46,3,2);R('#fff',x+a,45+flick);R('#cfe8ff',x+a,49,1,2);R('#cfe8ff',x+a-1,51,3,1)}else{R('#b8becb',x+6,47,8,5);R('#f4f6fa',x+7,46,6,3);R('#8b93a5',x+9,45,2,1)}};
  const maid=x=>{base(x,SKIN[3]);R(INK,x-4,48,8,3);R('#fff',x-3,46,6,2);R(INK,x-4,51,1,3);R(INK,x+3,51,1,3);R('#2b2438',x-4,56,8,8);R('#2b2438',x-6,64,12,12);R('#fff',x-2,57,4,6);R('#fff',x-3,63,6,10);R('#2b2438',x-6,57,2,7);R('#2b2438',x+4,57,2,7);R('#fff8dc',x-10,60,5,6);R('#c22f45',x-9,62,3,1);R('#8a7a60',x-9,64,3,1)};
  const cook=x=>{base(x,SKIN[1]);R('#fff',x-5,41,10,5);R('#fff',x-4,45,8,4);R('#dcd2da',x-4,47,8,1);R('#f0f0f4',x-6,56,12,20);R('#4f86b8',x-6,56,2,9);R('#4f86b8',x+4,56,2,9);R('#cfc7d4',x-4,64,8,1);R('#c22f45',x-3,56,6,2);R('#b87a3e',x+5,58,10,3);R('#7c4a24',x+4,59,1,1);R('#7c4a24',x+15,59,2,1);R('#c98a6a',x-1,54,2,1)};
  const foot=x=>{base(x,SKIN[2]);R('#f1ece6',x-4,47,8,3);R('#f1ece6',x-4,50,1,4);R('#f1ece6',x+3,50,1,4);R('#f1ece6',x-3,68,2,9);R('#f1ece6',x+1,68,2,9);R(INK,x-4,76,3,2);R(INK,x+1,76,3,2);R('#1f7a80',x-5,56,10,12);R('#fff',x-1,56,2,4);for(const y of[58,61,64]){R('#ffd45e',x-3,y);R('#ffd45e',x+2,y)}R('#1f7a80',x-8,57,3,3);R('#d9a441',x-10,58,3,1);R('#d9a441',x-9,54,1,5);R('#fff3d6',x-9,50,1,4);R('#ffb02e',x-9,48+flick,1,2)};
  cook(m-62);foot(m-24);butler(m+14);maid(m+62);
+ if(NY)for(const[d,k,l]of[[-24,'#c22f45','#ffd45e'],[14,'#d9a441','#c22f45'],[62,'#1f7a80','#ffd45e']]){for(let q=0;q<7;q++)R(q%3==1?l:k,m+d-(q>>1),40+q,1+(q>>1)*2,1);R('#fff',m+d-1,38,3,2)}// party hats
  if(XM){for(const[d,k,l]of[[-24,'#c22f45','#ff6b6b'],[14,'#2f7d4a','#8fd694'],[62,'#d9a441','#ffe08a']]){R(k,m+d-4,45,8,3);for(const a of[-4,-1,1,3])R(k,m+d+a,43,1,2);R(l,m+d-4,45,8,1)}// paper crowns
   R('#2f7d4a',m-65,44,2,2);R('#2f7d4a',m-61,44,2,2);R('#ff6b6b',m-63,44,2,2)}}
 let seenW=0;const hallSize=new ResizeObserver(([e])=>{const w=e.contentRect.width;if(w!==seenW){seenW=w;requestAnimationFrame(scene)}});hallSize.observe(document.getElementById('scene').parentNode);
@@ -194,12 +212,20 @@ const fresh=()=>({at:Array(9).fill(null),lock:Array(9).fill(0),mark:Array(9).fil
 let S=fresh(),pick=null;// pick: {g:name} or {s:seat}
 const load=d=>{if(d&&Array.isArray(d.at)&&d.at.length===9)S={...fresh(),...d};draw()};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+// Service record: the first finish of each night, kept apart so a replay can't change it. on: finished on the night itself.
+const LOG='gatecrash:log',nightDate=i=>new Date(LAUNCH[0],LAUNCH[1]-1,LAUNCH[2]+i);let book=read(LOG)||{};
+const record=(i,d)=>{const id=PUZZLES[i].id;if(d?.phase!='end'||book[id])return;
+ book[id]={on:!!d.start&&new Date(d.start).toDateString()===nightDate(i).toDateString(),...(d.replay?{}:{won:!!d.won,link:!!d.link,total:d.total,checks:d.log.length})};try{localStorage.setItem(LOG,JSON.stringify(book))}catch{}};
+const stats=()=>{const n=openTo(),on=PUZZLES.slice(0,n).map(p=>!!book[p.id]?.on),B=Object.values(book),T=B.filter(b=>b.won&&b.link&&b.total!=null).map(b=>b.total);let run=0,best=0,k=n-1;
+ for(let i=0,c=0;i<n;i++){c=on[i]?c+1:0;best=Math.max(best,c)}if(dayNo()===n&&!on[k])k--;for(;k>=0&&on[k];k--)run++;// tonight still to play doesn't break a run
+ return[[B.length,B.length==1?'dinner served':'dinners served'],[run,run==1?'night in a row':'nights in a row'],[best,'longest run'],[T.length?fmt(Math.min(...T)):'–','best time']]};
+const RANKS={Butler:'Butler: everything right in under 3 minutes. There is no higher post.','First footman':'First footman: everything right in under 6 minutes. Under 3 makes butler.',Footman:'Footman: everything right, in your own time. Under 6 minutes makes first footman, under 3 makes butler.','Hall boy':'Hall boy: the seating or the link, but not both. Get both to make footman or better.','Dismissed without a reference':'Dismissed: neither the seating nor the link. Tomorrow is another dinner.'};
 const say=t=>$('msg').textContent=t||'Drag a guest to a chair, or tap one, then the other. Show me when all nine are seated.';
 function draw(){
  const live=S.phase=='seat',wait=live&&!S.start,left=names.filter(n=>!S.at.includes(n));
  tick();$('gate').hidden=!wait;$('table').hidden=$('butler').hidden=wait;document.body.dataset.view=wait?'gate':S.phase;
  {const last=openTo(),done=i=>(i===cur?S:read(key(PUZZLES[i])))?.phase=='end';
- $('night').textContent=`Night ${cur+1}, ${new Date(LAUNCH[0],LAUNCH[1]-1,LAUNCH[2]+cur).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}`;
+ $('night').textContent=`Night ${cur+1}, ${nightDate(cur).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}`;
  $('nights').hidden=last<2;$('tonight').hidden=cur===last-1;$('tonight').textContent=dayNo()===last?'Tonight’s dinner':'Latest dinner';
  $('list').innerHTML=PUZZLES.slice(0,last).map((p,i)=>`<button class="px" data-n="${i}" aria-current="${i===cur}">Night ${i+1}${done(i)?' ✓':''}</button>`).reverse().join('')}
  $('tries').textContent=live?`${MAX-S.log.length} ${MAX-S.log.length==1?'check':'checks'} left`:'';
@@ -212,7 +238,8 @@ function draw(){
  if(!live)$('crash').innerHTML=left.map(n=>`<span class="crasher">${face(n)}<span class="card">${n}</span></span>`).join('');
  if(S.phase=='end'){
   $('etitle').textContent={Butler:'You’re the new butler',"First footman":'Promoted to first footman',Footman:'Hired as a footman',"Hall boy":'Back to polishing boots',"Dismissed without a reference":'Dismissed without a reference'}[rank()];
-  $('elink').textContent=P.link;$('grid').textContent=result();
+  record(cur,S);$('elink').textContent=P.link;$('grid').textContent=result();$('rankline').textContent=RANKS[rank()];
+  $('stats').innerHTML=stats().map(([n,t])=>`<div><b>${n}</b>${t}</div>`).join('');
   $('why').innerHTML=P.seats.map((c,i)=>{const g=names.find(n=>G[n].ans===i);return `<li><b>${g}</b>: ${c}. ${G[g].why}.</li>`}).join('')}
 }
 const rank=()=>S.won&&S.link?(S.total==null?'Footman':S.total<180?'Butler':S.total<360?'First footman':'Footman'):S.won||S.link?'Hall boy':'Dismissed without a reference';
@@ -321,7 +348,8 @@ let shown=0;
 (async()=>{try{const r=await fetch(FILE,{cache:'no-cache'});if(!r.ok)throw 0;PUZZLES=(await r.text()).trim().split(/\s+/).map(unpack)}catch{return shut('The butler can’t find tonight’s guest list. Check your connection and reload.')}
  shown=openTo();
  if(!shown)return shut('The doors open on '+new Date(LAUNCH[0],LAUNCH[1]-1,LAUNCH[2]).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})+'. Do dress for dinner.');
+ PUZZLES.forEach((p,i)=>record(i,read(key(p))));// nights finished before the record existed
  open(shown-1);
  setInterval(()=>{if(S.phase!='end')tick();if(openTo()!==shown){shown=openTo();draw()}$('later').textContent=later()},500)})();
-const later=()=>{const n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1)-n;if(dayNo()>=PUZZLES.length)return'That was the last night for now. Thank you for coming.';const t=Math.ceil(m/6e4);return`Next dinner in ${Math.floor(t/60)}h ${t%60}m.`};
+const later=()=>{const n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1)-n;if(dayNo()>=PUZZLES.length)return'Do come back tomorrow for another dinner.';const t=Math.ceil(m/6e4);return`Next dinner in ${Math.floor(t/60)}h ${t%60}m.`};
 }</script></body></html>
